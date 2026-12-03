@@ -1,0 +1,502 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { ArrowRight, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { stepCardOnWheel } from '../utils/cardWheelNav';
+
+interface ServicesSectionProps {
+  onOpenEnquire: () => void;
+}
+
+interface ServiceDetail {
+  num: string;
+  title: string;
+  tag: string;
+  headline: string;
+  paragraphs: string[];
+  compliance: string;
+  deliverables: string[];
+  image: string;
+  color: string;
+  badge: string;
+}
+
+export const ServicesSection: React.FC<ServicesSectionProps> = ({ onOpenEnquire }) => {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const activeIndexRef = useRef(activeIndex);
+  activeIndexRef.current = activeIndex;
+
+  const [previewImage, setPreviewImage] = useState<{ src: string; title: string } | null>(null);
+  const [isHovered, setIsHovered] = useState(false);
+  const cardsContainerRef = useRef<HTMLDivElement>(null);
+  const lastWheelTime = useRef<number>(0);
+  const lastEdgeTime = useRef<number>(0);
+  const touchStartY = useRef<number | null>(null);
+
+  const services: ServiceDetail[] = [
+    {
+      num: '01',
+      title: 'Estimations',
+      tag: 'Bidding & Quantities',
+      headline: 'Pre-Bid Estimations & Advance Bill of Materials (ABM)',
+      paragraphs: [
+        'We prepare 3D tender models in Tekla Structure (X-steel) for steel structures estimation. Through these models we extract different kind of advance Bill Of Material (ABM) reports with useful information of preliminary marks, phases and lot sequences.',
+        'Through Pre-bid Estimation service we provide, steel quantities, detailing time estimate, price estimate with great accuracy in desired format. Our accurate estimation services help our domestic & international clients to bid the project and get it awarded.'
+      ],
+      compliance: 'AISC 360-16 / CISC S16 Pre-Bid Protocol',
+      deliverables: [
+        'Precise structural steel tonnage takeoffs',
+        'Advanced preliminary mark & phase list generation',
+        'Accelerated turnaround for tight bid deadlines',
+        '3D tender models in Tekla Structures (X-steel)'
+      ],
+      image: '/serve/Estimation.png',
+      color: '#1270F9',
+      badge: 'Tender Takeoffs'
+    },
+    {
+      num: '02',
+      title: 'Structural Steel Detailing',
+      tag: 'Core Fabrication',
+      headline: 'Complete Shop Fabrication & General Arrangement Drawings',
+      paragraphs: [
+        'We provide structural steel detailing services for all kind of structures in imperial and metric in accordance with AISC, CISC & BS stipulations. 3 Axial offers a complete line of detailing services using Tekla.',
+        'We understand and visualize the complexity of projects, specific real time fabrication issues and adapt in detailing of shop & GA drawings to enhance the efficacy of the project managers/fabricators to complete the projects successfully within the schedule.',
+        'With 3 Axial, you get more than drawings — you get expert insight, tailored solutions, and detailing that elevates your project’s success.'
+      ],
+      compliance: 'AISC 360-16 / NISD Quality Standard Level 1',
+      deliverables: [
+        'Zero-clash verified Tekla 3D structural models',
+        'Erection diagrams, column schedules, and anchor bolt plans',
+        'CNC machine files (NC1, DXF, DSTV, KSS) for automated beam lines',
+        'Formatted for both imperial and metric fabrication shops'
+      ],
+      image: '/serve/Structural Steel Detailing.png',
+      color: '#F47106',
+      badge: 'Fabrication Ready'
+    },
+    {
+      num: '03',
+      title: 'Miscellaneous Steel Detailing',
+      tag: 'Architectural & Access Metals',
+      headline: 'Specialized Metalwork, Egress Stairs & Railing Systems',
+      paragraphs: [
+        'We are providing shop drawings and erection drawings for all kind of Miscellaneous steel. Stair Erection Plan & Elevations with all shop drawings for stairs, Rails, Landing Frames & Its supports. Ladder layout with shop drawings for Elevator pit ladder, Roof access ladder & Cage ladders. Handrails and Guardrails Layouts with shop drawings. Gratings and Floor Plates Layouts with shop drawings.',
+        'Bollard shop drawings and Erection drawings. Pergola & Trellis Shop drawings and Erection drawing. Signage board drawings, Eco mesh panel shop drawings and Layout. Screen wall roof plan. Mechanical roof screen support. Shop and erection drawings for Dumpster gate, Sliding gate & Fence. Gate Barrier at stair, Elevator sill angle, Trench drains Layout with shop drawings, and Loose lintels Layout with shop drawings.'
+      ],
+      compliance: 'AISC / OSHA 1910.28 Fall Protection Standards',
+      deliverables: [
+        'Egress & monumental stair layouts with pan/stringer drawings',
+        'OSHA compliant cage ladders & roof walkways',
+        'Architectural railings, canopy frames & trench drain embeds',
+        'Dumpster gates, sliding gates, mechanical screens & loose lintels'
+      ],
+      image: '/serve/Miscellaneous Steel Detailing.png',
+      color: '#28A44A',
+      badge: 'OSHA Compliant'
+    },
+    {
+      num: '04',
+      title: 'Joist & Deck Detailing',
+      tag: 'Specialty Deck & Joist',
+      headline: 'Vulcraft, Canam & New Millenium Lists & Erection Packages',
+      paragraphs: [
+        'Our Joist and Deck Detailing Services consist of preparing complete and accurate lists and bills for Vulcraft, Canam & New Millenium products as specified in the Structural Design Drawings. These products typically include joist girders, open web joist, bridging, deck, and accessories. Also included are all the erection plans, elevations, sections and details for the proper and safe installation of the joist and deck.',
+        'We typically provide these services in coordination with the structural steel detailing as an effective option on time sensitive projects when the supplier’s detailing schedule can not meet the project’s schedule. However, 3 Axial will detail joist and deck under an independent contract. We have also detailed joist and deck direct for both Vulcraft and New Millenium.'
+      ],
+      compliance: 'SJI (Steel Joist Institute) & SDI (Steel Deck Institute)',
+      deliverables: [
+        'Complete accurate lists & bills for Vulcraft, Canam & New Millenium',
+        'Erection plans, elevations, sections & installation details',
+        'Bridging, deck accessories & joist girder shop drawings',
+        'Coordinated fast-track delivery for time-sensitive projects'
+      ],
+      image: '/serve/Joist & Deck Detailing.png',
+      color: '#8B5CF6',
+      badge: 'SJI / SDI Standard'
+    },
+    {
+      num: '05',
+      title: 'Connection Design & Stamping',
+      tag: 'Engineering & PE Stamp',
+      headline: 'ADSC & IDEA StatiCa Calculations with Licensed PE/SE Seal',
+      paragraphs: [
+        'Steel connection design is one of the most intricate and time-intensive stages in structural steel engineering. This critical phase demands a high level of precision and efficiency, as even minor miscalculations can lead to significant issues in fabrication and construction.',
+        'Advance Design Steel Connections (ADSC) is a powerful, user-friendly module that streamlines this process by enabling accurate design and verification of a wide range of steel connections. Widely adopted in the United States and Canada, ADSC ensures compliance with regional standards while significantly reducing the risk of errors and project delays. Its intelligent automation capabilities allow engineers to deliver reliable, code-compliant connections with greater speed and confidence.'
+      ],
+      compliance: 'AISC 360-16 · AISC 341 Seismic · CISC S16 · IDEA StatiCa FEA',
+      deliverables: [
+        'Moment, shear, vertical chevron bracing, truss node & seismic connections (AISC 341)',
+        'PE / SE licensed engineer stamping across 50 US States and Canadian provinces',
+        'Complete calculation packages with limit-state checks: bolt shear, bearing, block shear & welds',
+        'Economical connection design balancing shop labor and field erection safety'
+      ],
+      image: '/serve/Connection Design & Stamping.png',
+      color: '#1270F9',
+      badge: 'PE/SE Sealed'
+    },
+    {
+      num: '06',
+      title: 'Research & Development',
+      tag: 'Tekla Open API Automation',
+      headline: 'In-House Software, Custom C# Plugins & Parametric Macros',
+      paragraphs: [
+        'The Research & Development team plays a pivotal role in driving innovation within the steel detailing domain. Focused on enhancing accuracy, speed, and efficiency, the R&D division is dedicated to developing advanced tools, automating repetitive tasks, and refining detailing standards.',
+        'By integrating the latest technologies and customizing solutions tailored to project-specific requirements, the team ensures a leading edge in detailing excellence. Whether it’s optimizing Tekla Structures environments, creating smart components, or streamlining BIM workflows, the commitment to continuous improvement delivers tangible value to every project.'
+      ],
+      compliance: 'Tekla Structures Open API / Custom Automation Suite',
+      deliverables: [
+        'Proprietary automated joint & connection placement macros',
+        'BIM clash audit scripts integrated with Tekla Open API',
+        'Automated bill-of-materials and report generation pipelines',
+        'Continuous optimization of smart components & detailing standards'
+      ],
+      image: '/serve/Research & Development.png',
+      color: '#F47106',
+      badge: 'Tekla Open API'
+    }
+  ];
+
+  // Smooth 3-second auto-scrolling until user hovers or opens drawing preview
+  useEffect(() => {
+    if (isHovered || previewImage) return;
+    const interval = setInterval(() => {
+      setActiveIndex((prev) => (prev < services.length - 1 ? prev + 1 : 0));
+    }, 3000);
+    return () => clearInterval(interval);
+  }, [services.length, isHovered, previewImage]);
+
+  // Scroll cards only when the cursor is directly positioned above the cards container
+  // Releases cleanly to native browser scroll once the first/last card is reached
+  useEffect(() => {
+    const container = cardsContainerRef.current;
+    if (!container) return;
+
+    const handleWheel = (e: WheelEvent) => {
+      stepCardOnWheel(e, {
+        currentIdx: activeIndexRef.current,
+        maxIdx: services.length - 1,
+        lastWheelTime,
+        lastEdgeTime,
+        onStep: setActiveIndex,
+        stepCooldownMs: 260,
+        edgeSettleMs: 120,
+      });
+    };
+
+    container.addEventListener('wheel', handleWheel, { passive: false });
+    return () => container.removeEventListener('wheel', handleWheel);
+  }, [services.length]);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartY.current = e.touches[0].clientY;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartY.current === null) return;
+    const deltaY = touchStartY.current - e.changedTouches[0].clientY;
+    const currentIdx = activeIndexRef.current;
+    if (Math.abs(deltaY) > 35) {
+      if (deltaY > 0) {
+        if (currentIdx < services.length - 1) {
+          setActiveIndex((prev) => Math.min(services.length - 1, prev + 1));
+        }
+      } else {
+        if (currentIdx > 0) {
+          setActiveIndex((prev) => Math.max(0, prev - 1));
+        }
+      }
+    }
+    touchStartY.current = null;
+  };
+
+  const serviceCardThemes: Record<string, { bg: string; boxBg: string; border: string; text: string; muted: string }> = {
+    '01': { bg: '#dff0ff', boxBg: '#ffffff', border: '#7cb5ec', text: '#0b2545', muted: '#1e3a5f' },
+    '02': { bg: '#ffeedd', boxBg: '#ffffff', border: '#e6995c', text: '#2c1506', muted: '#4a2511' },
+    '03': { bg: '#e2f5e9', boxBg: '#ffffff', border: '#66b884', text: '#0b3b1e', muted: '#14532d' },
+    '04': { bg: '#ede9fe', boxBg: '#ffffff', border: '#a78bfa', text: '#2e1065', muted: '#4c1d95' },
+    '05': { bg: '#e6eef7', boxBg: '#ffffff', border: '#8ba4c4', text: '#0f172a', muted: '#1e293b' },
+    '06': { bg: '#fff3e6', boxBg: '#ffffff', border: '#f0a25e', text: '#2c1506', muted: '#4a2511' },
+  };
+
+  const renderCardInner = (srv: ServiceDetail, isCurrent: boolean, isPast: boolean) => {
+    const theme = serviceCardThemes[srv.num] || serviceCardThemes['01'];
+    return (
+    <div
+      style={{
+        backgroundColor: theme.bg,
+        borderColor: theme.border,
+        borderTopColor: srv.color,
+        color: theme.text,
+        boxShadow: isCurrent
+          ? `0 -8px 30px -6px ${srv.color}25, 0 25px 60px -12px rgba(15,23,42,0.22)`
+          : '0 -4px 16px -2px rgba(15,23,42,0.12), 0 12px 28px -8px rgba(15,23,42,0.14)',
+      }}
+      className="relative w-full max-w-[74rem] h-full rounded-none border border-t-[4px] p-5 sm:p-7 lg:p-8 flex flex-col justify-between overflow-hidden"
+    >
+      {/* Architectural Blueprint Grid Pattern Watermark */}
+      <div className="absolute inset-0 pointer-events-none opacity-[0.04] bg-[radial-gradient(#0f172a_1px,transparent_1px)] [background-size:16px_16px]" />
+
+      {/* Corner Technical Registration Crosshairs */}
+      <span className="absolute top-3 left-3 text-[10px] font-mono opacity-40 select-none">┌</span>
+      <span className="absolute top-3 right-3 text-[10px] font-mono opacity-40 select-none">┐</span>
+      <span className="absolute bottom-3 left-3 text-[10px] font-mono opacity-40 select-none">└</span>
+      <span className="absolute bottom-3 right-3 text-[10px] font-mono opacity-40 select-none">┘</span>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-stretch h-full relative z-10">
+        {/* LEFT COLUMN: 100% Uncropped Drawing Image (5 cols) */}
+        <div className="lg:col-span-5 flex flex-col justify-center lg:h-full">
+          <motion.div
+            animate={{
+              opacity: isPast ? 0 : isCurrent ? 1 : 0.6,
+              scale: isPast ? 0.92 : isCurrent ? 1 : 0.96,
+              y: isPast ? -45 : isCurrent ? 0 : 15,
+              filter: isPast ? 'blur(10px)' : isCurrent ? 'blur(0px)' : 'blur(2px)',
+            }}
+            transition={{
+              duration: 0.65,
+              delay: isPast ? 0.08 : 0.12,
+              ease: [0.16, 1, 0.3, 1],
+            }}
+            onClick={(e) => {
+              e.stopPropagation();
+              setPreviewImage({ src: srv.image, title: srv.title });
+            }}
+            className="relative w-full h-[220px] sm:h-[280px] lg:h-full lg:max-h-[435px] rounded-none bg-white border border-black/15 flex items-center justify-center p-3 overflow-hidden group cursor-pointer hover:border-[#1270F9] transition-all"
+          >
+            <img
+              src={srv.image}
+              alt={srv.title}
+              loading="lazy"
+              decoding="async"
+              className="w-full h-full object-contain rounded-none transition-transform duration-500 group-hover:scale-[1.03]"
+            />
+
+            <div className="absolute bottom-3 right-3 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-1 group-hover:translate-y-0">
+              <span className="font-mono text-xs font-bold px-3 py-1 rounded-none bg-slate-900/90 text-white backdrop-blur-md inline-flex items-center">
+                <span>Inspect Drawing</span>
+              </span>
+            </div>
+          </motion.div>
+        </div>
+
+        {/* RIGHT COLUMN: Content, Standards, Deliverables & Scope CTA (7 cols) */}
+        <motion.div
+          animate={{
+            opacity: isPast ? 0 : isCurrent ? 1 : 0.65,
+            y: isPast ? -30 : isCurrent ? 0 : 10,
+          }}
+          transition={{
+            duration: 0.4,
+            ease: 'easeOut',
+          }}
+          className="lg:col-span-7 flex flex-col justify-between lg:h-full space-y-3 lg:space-y-2.5"
+        >
+          {/* Title & Subtitle */}
+          <div className="space-y-1">
+            <div>
+              <h3 style={{ color: theme.text }} className="font-display font-bold text-2xl sm:text-3xl leading-tight tracking-tight flex items-center gap-2">
+                <span>{srv.title}</span>
+                <span style={{ color: srv.color }} className="text-2xl">.</span>
+              </h3>
+              <p style={{ color: theme.muted }} className="font-mono text-xs uppercase tracking-wider font-bold">
+                {srv.headline}
+              </p>
+            </div>
+          </div>
+
+          {/* Paragraphs */}
+          <div style={{ color: theme.muted }} className="space-y-2 text-sm sm:text-[15px] leading-relaxed font-normal">
+            {srv.paragraphs.map((p, pIdx) => (
+              <p key={pIdx}>
+                {p}
+              </p>
+            ))}
+          </div>
+
+          {/* Governing Code Standard */}
+          <div className="p-3 rounded-none bg-white/85 border border-black/10">
+            <div className="text-xs font-mono leading-tight">
+              <span className="text-slate-500 uppercase tracking-wider text-[11px] mr-1.5">Standard:</span>
+              <strong style={{ color: theme.text }} className="font-bold">{srv.compliance}</strong>
+            </div>
+          </div>
+
+          {/* Deliverables Checklist */}
+          <div className="space-y-1.5">
+            <div>
+              <p style={{ color: theme.muted }} className="font-mono text-xs uppercase tracking-wider font-bold">
+                Deliverables &amp; Quality Checks:
+              </p>
+            </div>
+            <div style={{ color: theme.text }} className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-xs sm:text-sm font-medium">
+              {srv.deliverables.map((item, dIdx) => (
+                <div key={dIdx} className="flex items-start gap-2">
+                  <span
+                    style={{ backgroundColor: srv.color }}
+                    className="w-2 h-2 rounded-none shrink-0 mt-1.5"
+                  />
+                  <span>{item}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* CTA Button Row */}
+          <div className="pt-2.5 border-t border-black/10 flex items-center">
+            <button
+              onClick={onOpenEnquire}
+              style={{ backgroundColor: srv.color }}
+              className="btn text-white px-6 py-3 text-sm font-semibold hover:brightness-110 active:translate-y-[1px] transition-all inline-flex items-center gap-2 cursor-pointer rounded-none"
+            >
+              <span>Request Scope Quote</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        </motion.div>
+      </div>
+    </div>
+    );
+  };
+
+  return (
+    <>
+      <section
+        className="pt-6 sm:pt-8 pb-6 sm:pb-8 bg-transparent relative select-none"
+      >
+        <div className="shell">
+
+          {/* Mobile & Tablet (< lg): Full-height unclipped interactive card + step navigation */}
+          <div
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+            className="lg:hidden w-full max-w-[760px] mx-auto space-y-5"
+          >
+            {renderCardInner(services[activeIndex], true, false)}
+
+            <div className="flex items-center justify-between gap-3 px-1">
+              <button
+                type="button"
+                onClick={() => setActiveIndex((prev) => (prev > 0 ? prev - 1 : services.length - 1))}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-none bg-white border border-[#929da7]/55 text-xs font-mono font-bold text-slate-700 hover:border-[#0099ff] active:translate-y-[1px] cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                <span>Previous</span>
+              </button>
+
+              <div className="flex items-center gap-1.5">
+                {services.map((srv, idx) => (
+                  <button
+                    key={srv.title}
+                    type="button"
+                    aria-label={`Select ${srv.title}`}
+                    onClick={() => setActiveIndex(idx)}
+                    style={{ backgroundColor: activeIndex === idx ? srv.color : undefined }}
+                    className={`h-2 rounded-none transition-all cursor-pointer ${
+                      activeIndex === idx ? 'w-6' : 'w-2 bg-slate-300'
+                    }`}
+                  />
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setActiveIndex((prev) => (prev < services.length - 1 ? prev + 1 : 0))}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-none bg-white border border-[#929da7]/55 text-xs font-mono font-bold text-slate-700 hover:border-[#0099ff] active:translate-y-[1px] cursor-pointer"
+              >
+                <span>Next</span>
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Desktop (lg+): Top-Peeping Stacking Cards Stage */}
+          <div
+            ref={cardsContainerRef}
+            onMouseEnter={() => setIsHovered(true)}
+            onMouseLeave={() => setIsHovered(false)}
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+            className="hidden lg:flex relative w-full max-w-[74rem] mx-auto pt-16 pb-12 h-[44.5rem] xl:h-[43rem] items-center justify-center overflow-hidden"
+          >
+            <div className="relative w-full h-full">
+              {services.map((srv, idx) => {
+                const isPast = idx < activeIndex;
+                const isCurrent = idx === activeIndex;
+                const depth = idx - activeIndex;
+                const isVisibleStack = !isPast && depth <= 3;
+
+                return (
+                  <motion.div
+                    key={srv.num}
+                    initial={false}
+                    animate={{
+                      // Current card sits at front (y=0, scale=1).
+                      // Upcoming cards in the stack peep cleanly above the top edge (-18px per card).
+                      // Past cards peel forward and fade out smoothly.
+                      y: isPast ? 60 : isCurrent ? 0 : -Math.min(depth, 3) * 18,
+                      scale: isPast ? 1.02 : isCurrent ? 1 : 1 - Math.min(depth, 3) * 0.025,
+                      opacity: isPast ? 0 : isVisibleStack ? (depth === 0 ? 1 : depth === 1 ? 0.98 : depth === 2 ? 0.92 : 0.85) : 0,
+                    }}
+                    transition={{
+                      duration: 0.85,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    style={{
+                      transformOrigin: 'center top',
+                      zIndex: isPast ? 40 + idx : 30 - depth,
+                      pointerEvents: isCurrent ? 'auto' : depth > 0 && depth <= 3 ? 'auto' : 'none',
+                      cursor: depth > 0 && depth <= 3 ? 'pointer' : 'default',
+                    }}
+                    onClick={depth > 0 && depth <= 3 ? () => setActiveIndex(idx) : undefined}
+                    className="absolute inset-0 w-full h-full flex items-center justify-center"
+                  >
+                    {renderCardInner(srv, isCurrent, isPast)}
+                  </motion.div>
+                );
+              })}
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      {/* Lightbox Drawing Modal */}
+      <AnimatePresence>
+        {previewImage && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setPreviewImage(null)}
+            className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative max-w-5xl w-full max-h-[92dvh] bg-white rounded-none border border-[#929da7]/50 p-4 sm:p-6 shadow-2xl flex flex-col items-center overflow-hidden"
+            >
+              <div className="w-full flex items-center justify-between gap-3 pb-3 border-b border-slate-200">
+                <h4 className="font-display font-bold text-slate-900 text-base sm:text-lg truncate">
+                  {previewImage.title} — Tekla Deliverable Drawing
+                </h4>
+                <button
+                  onClick={() => setPreviewImage(null)}
+                  className="w-8 h-8 rounded-none border border-slate-200 bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700 cursor-pointer shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="w-full max-h-[72dvh] flex items-center justify-center p-2 overflow-auto">
+                <img
+                  src={previewImage.src}
+                  alt={previewImage.title}
+                  className="max-w-full max-h-full object-contain rounded-none"
+                />
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+};

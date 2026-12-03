@@ -1,0 +1,329 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "Barlow", "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --font-serif: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-heading: "Barlow", "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --ease-lux: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --color-ink: #14213D;
+  --color-night: #0B1626;
+  --color-night-soft: #121F33;
+  --color-logo: #1270F9;
+  --color-brand: #0099ff;
+  --color-brand-dark: #007acc;
+  --color-accent: #f47106;
+  --color-accent-dark: #dc6000;
+  --color-green: #28A44A;
+  --color-muted: #5A6578;
+  --color-line: #E4E7EC;
+  --color-surface: #F6F7F9;
+  --color-tint: #EEF4FD;
+}
+
+@layer base {
+  :root {
+    /* 3 Axial Steel Detailing Palette: Lighter Steel Gray (#929da7), Secondary Blue (#0099ff), Accent Red (#e8250e) */
+    --color-steel: #929da7;
+    --color-steel-light: #b8c4ce;
+    --color-steel-lighter: #f1f5f9;
+    --color-bg: #fdfdfe;
+    --color-bg-alt: #f8fafc;
+    --color-surface: #fdfdfe;
+    --color-surface-translucent: rgba(253, 253, 254, 0.95);
+    --color-line: rgba(146, 157, 167, 0.4);
+    --color-line-light: rgba(146, 157, 167, 0.25);
+    --color-line-hover: rgba(0, 153, 255, 0.6);
+
+    --color-secondary: #0099ff;
+    --color-brand: #0099ff;
+    --color-brand-dark: #007acc;
+    --color-brand-light: #38bdf8;
+
+    --color-accent: #f47106;
+    --color-accent-hover: #dc6000;
+
+    --color-text-main: #0f172a;
+    --color-text-secondary: #334155;
+    --color-text-muted: #64748b;
+
+    --header-h: 5rem;
+    --ease-lux: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html {
+    background-color: var(--color-bg);
+    color: var(--color-text-main);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-size: 16.5px;
+    scroll-behavior: smooth;
+    overscroll-behavior-y: none;
+    overflow-x: clip;
+    width: 100%;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  /* Proportionally scale root em on desktop and 2K/4K/TV displays */
+  @media (min-width: 1400px) {
+    html {
+      font-size: clamp(16.5px, 0.95vw, 21px);
+    }
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-text-main);
+    font-family: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+    font-size: 1rem;
+    line-height: 1.6;
+    margin: 0;
+    padding: 0;
+    overflow-x: clip;
+    width: 100%;
+    min-width: 320px;
+    text-wrap: pretty;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: "Barlow", "IBM Plex Sans", system-ui, sans-serif;
+    letter-spacing: 0.005em;
+    font-weight: 700;
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: rgba(0, 153, 255, 0.25);
+    color: #0f172a;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    background-color: #f1f5f9;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: #929da7;
+    border-radius: 9999px;
+    border: 2px solid #f1f5f9;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: #64748b;
+  }
+}
+
+/* Professional Typography & Layout Primitives */
+@layer components {
+  /* Page frame */
+  .shell {
+    @apply mx-auto w-full max-w-[92rem] px-4 sm:px-8 lg:px-12 xl:px-16;
+  }
+
+  .container-x {
+    @apply mx-auto w-full max-w-[82rem] px-4 sm:px-8 lg:px-10;
+  }
+
+  .h-section {
+    @apply font-display font-bold uppercase leading-[1.06] tracking-[0.005em] text-slate-900;
+    font-size: clamp(1.75rem, 3vw, 2.85rem);
+  }
+
+  .lead {
+    @apply leading-[1.6] text-slate-600;
+    font-size: clamp(1rem, 1.1vw, 1.15rem);
+  }
+
+  .logo-stripe {
+    background: linear-gradient(90deg, #1270F9 0%, #F47106 50%, #28A44A 100%);
+  }
+
+  .section {
+    @apply py-8 sm:py-11 lg:py-12;
+  }
+
+  /* Parenthetical & Eyebrow labels */
+  .label {
+    @apply font-mono text-[11px] sm:text-xs uppercase tracking-[0.14em] text-[#64748b] font-semibold;
+  }
+
+  .eyebrow {
+    @apply font-mono text-xs sm:text-[13px] uppercase tracking-[0.16em] text-[#0099ff] font-bold;
+  }
+
+  /* Blocky Capital Display Headings */
+  .display-xl {
+    @apply font-display font-extrabold uppercase text-slate-900;
+    font-size: clamp(2.35rem, 5vw, 4.5rem);
+    line-height: 1.04;
+    letter-spacing: 0.01em;
+  }
+
+  .display-lg {
+    @apply font-display font-bold uppercase text-slate-900;
+    font-size: clamp(1.95rem, 3.8vw, 3.25rem);
+    line-height: 1.08;
+    letter-spacing: 0.005em;
+  }
+
+  .display-md {
+    @apply font-display font-bold uppercase text-slate-900;
+    font-size: clamp(1.6rem, 2.9vw, 2.45rem);
+    line-height: 1.12;
+    letter-spacing: 0.005em;
+  }
+
+  .display-sm {
+    @apply font-display font-bold uppercase text-slate-900;
+    font-size: clamp(1.25rem, 1.85vw, 1.65rem);
+    line-height: 1.18;
+    letter-spacing: 0.005em;
+  }
+
+  .lede {
+    @apply text-base sm:text-lg font-normal leading-relaxed text-slate-600;
+  }
+
+  .dot {
+    @apply text-[#0099ff];
+  }
+
+  .rule {
+    @apply h-px w-full bg-[#929da7]/40;
+  }
+
+  /* Subtle Architectural Vertical Grid Backdrop */
+  .bg-arch-grid-dark {
+    background-image: linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+    background-size: 96px 100%;
+  }
+
+  .arch-step-badge {
+    @apply inline-flex items-center justify-center w-7 h-7 rounded-none font-mono text-xs font-bold text-white shrink-0 tabular-nums;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-2 rounded-none border border-[#929da7]/45 px-3 py-1 text-[11px] font-mono font-semibold uppercase tracking-[0.08em] text-slate-800 bg-[#fdfdfe];
+  }
+
+  /* Sharp Architectural Rectangular Buttons */
+  .btn {
+    @apply relative inline-flex items-center justify-center gap-2.5 rounded-none px-6 py-3.5 text-sm sm:text-base font-semibold tracking-[0.01em] overflow-hidden whitespace-nowrap transition-all duration-200 border border-transparent active:translate-y-[1px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0099ff];
+  }
+
+  .btn-primary {
+    @apply bg-[#f47106] text-white hover:bg-[#dc6000] font-semibold;
+  }
+
+  .btn-accent {
+    @apply bg-[#f47106] text-white hover:bg-[#dc6000] font-semibold;
+  }
+
+  .btn-secondary {
+    @apply bg-[#0099ff] text-white hover:bg-[#007acc] font-semibold;
+  }
+
+  .btn-ghost {
+    @apply border border-[#929da7]/55 text-slate-800 bg-[#fdfdfe] hover:border-[#0099ff] hover:text-[#0099ff] hover:bg-[#0099ff]/[0.04] font-semibold;
+  }
+
+  .btn-outline-dark {
+    @apply border border-white/35 text-white bg-transparent hover:border-white/80 hover:bg-white/[0.08] font-semibold;
+  }
+
+  .link-line {
+    @apply relative inline-flex items-center gap-2;
+  }
+
+  .link-line::after {
+    content: "";
+    @apply absolute left-0 -bottom-1 h-[2px] w-full bg-current origin-right scale-x-0 transition-transform duration-500 ease-lux;
+  }
+
+  .link-line:hover::after {
+    @apply origin-left scale-x-100;
+  }
+
+  /* Refined sharp architectural inputs */
+  .field {
+    @apply mt-1.5 w-full bg-white border border-[#929da7]/55 rounded-none px-4 py-3.5 text-base text-slate-900 placeholder:text-slate-400 outline-none transition-colors duration-200 focus:border-[#0099ff];
+  }
+}
+
+/* ───────────────────────── Marquee Scrolling Animations ───────────────────────── */
+
+@keyframes marquee-ltr {
+  0% { transform: translateX(-50%); }
+  100% { transform: translateX(0%); }
+}
+
+@keyframes marquee-rtl {
+  0% { transform: translateX(0%); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-marquee-ltr {
+  display: flex;
+  width: max-content;
+  animation: marquee-ltr 60s linear infinite;
+  will-change: transform;
+}
+
+.animate-marquee-rtl {
+  display: flex;
+  width: max-content;
+  animation: marquee-rtl 60s linear infinite;
+  will-change: transform;
+}
+
+.marquee-wrap:hover .animate-marquee-ltr,
+.marquee-wrap:hover .animate-marquee-rtl {
+  animation-play-state: paused;
+}
+
+/* ───────────────────────── Google Translate Global Overrides ───────────────────────── */
+/* Cleanly eliminate the default top banner and frame spacing */
+.goog-te-banner-frame.skiptranslate,
+.goog-te-banner-frame,
+#goog-gt-tt,
+.goog-te-balloon-frame,
+.VIpgJd-ZVi9od-ORHb-OEVmcd,
+.VIpgJd-ZVi9od-aZ2wEe-wOHMyf {
+  display: none !important;
+  visibility: hidden !important;
+  height: 0 !important;
+}
+
+body {
+  top: 0px !important;
+  position: static !important;
+}
+
+.goog-tooltip,
+.goog-tooltip:hover {
+  display: none !important;
+}
+
+.goog-text-highlight {
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+#google_translate_element select {
+  opacity: 0;
+  pointer-events: none;
+}

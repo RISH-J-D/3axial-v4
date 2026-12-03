@@ -1,0 +1,406 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { motion } from 'framer-motion';
+import { ArrowUpRight } from 'lucide-react';
+import { stepCardOnWheel } from '../utils/cardWheelNav';
+import { ScrollReveal } from './ScrollReveal';
+
+interface StickySpiralStandardsProps {
+  onOpenEnquire: () => void;
+}
+
+interface StandardItem {
+  id: string;
+  num: string;
+  code: string;
+  region: string;
+  title: string;
+  desc: string;
+  status: string;
+  color: string;
+}
+
+export const StickySpiralStandards: React.FC<StickySpiralStandardsProps> = ({ onOpenEnquire }) => {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const activeIndexRef = useRef(activeIndex);
+  activeIndexRef.current = activeIndex;
+
+  const [isHovered, setIsHovered] = useState(false);
+  const spiralStageRef = useRef<HTMLDivElement>(null);
+  const lastWheelTime = useRef<number>(0);
+  const lastEdgeTime = useRef<number>(0);
+  const touchStartY = useRef<number | null>(null);
+  const [stageWidth, setStageWidth] = useState(1100);
+
+  useEffect(() => {
+    const el = spiralStageRef.current;
+    if (!el) return;
+    const updateWidth = () => {
+      setStageWidth(el.getBoundingClientRect().width || document.documentElement.clientWidth);
+    };
+    updateWidth();
+    const ro = new ResizeObserver(updateWidth);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const standards: StandardItem[] = [
+    {
+      id: 'aisc-360',
+      num: '01',
+      code: 'AISC 360-16',
+      region: 'USA (Imperial / Metric)',
+      title: 'Specification for Structural Steel Buildings',
+      desc: 'Specification for Structural Steel Buildings (LRFD & ASD design methods). Governing baseline for heavy commercial, high-rise, and industrial steel framing.',
+      status: 'Active Standard',
+      color: '#1270F9'
+    },
+    {
+      id: 'aisc-341',
+      num: '02',
+      code: 'AISC 341-16',
+      region: 'USA (Seismic Provisions)',
+      title: 'Seismic Provisions for Structural Steel Buildings',
+      desc: 'Seismic Design Manual for High-Risk Earthquake & Heavy Lateral Load Zones. Critical for coastal, hospital, and critical public infrastructure builds.',
+      status: 'Active Standard',
+      color: '#F47106'
+    },
+    {
+      id: 'cisc-s16',
+      num: '03',
+      code: 'CISC S16',
+      region: 'Canada (Metric Standard)',
+      title: 'Design of Steel Structures (Canadian Institute)',
+      desc: 'Design of Steel Structures (Canadian Institute of Steel Construction). Rigorous limit-states protocol tailored for Canadian sub-zero climate demands.',
+      status: 'Active Standard',
+      color: '#28A44A'
+    },
+    {
+      id: 'bs-en-1993',
+      num: '04',
+      code: 'BS EN 1993',
+      region: 'Europe / UK (Eurocode 3)',
+      title: 'Eurocode 3: Design of Steel Structures',
+      desc: 'Design of Steel Structures for European Commercial & Industrial Assets. Standardized multi-national framework governing UK and European assets.',
+      status: 'Active Standard',
+      color: '#8B5CF6'
+    },
+    {
+      id: 'as-4100',
+      num: '05',
+      code: 'AS 4100',
+      region: 'Australia / NZ',
+      title: 'Steel Structures (Australian Standard)',
+      desc: 'Steel Structures Code for High Tensile Bolting & Member Connections. Specialized standard governing Australasian mining, bulk handling, and infrastructure.',
+      status: 'Active Standard',
+      color: '#0099ff'
+    }
+  ];
+
+  // Smooth auto-scrolling every 3 seconds when user is not hovering or controlling cards
+  useEffect(() => {
+    if (isHovered) return;
+    const interval = setInterval(() => {
+      setActiveIndex((prev) => (prev < standards.length - 1 ? prev + 1 : 0));
+    }, 3000);
+    return () => clearInterval(interval);
+  }, [standards.length, isHovered]);
+
+  // Spiral scroll occurs ONLY when the cursor is directly positioned over a spiral card.
+  // When cursor is off the card, page scrolls 100% naturally.
+  // When on the last card, scrolling down releases cleanly to native page scroll without glitching.
+  useEffect(() => {
+    const handleWheel = (e: WheelEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isOverCard = !!target?.closest?.('[data-spiral-card="true"]') ||
+                         !!target?.closest?.('[data-spiral-stage="true"]');
+
+      if (!isOverCard) {
+        return;
+      }
+
+      stepCardOnWheel(e, {
+        currentIdx: activeIndexRef.current,
+        maxIdx: standards.length - 1,
+        lastWheelTime,
+        lastEdgeTime,
+        onStep: setActiveIndex,
+      });
+    };
+
+    window.addEventListener('wheel', handleWheel, { passive: false });
+    return () => window.removeEventListener('wheel', handleWheel);
+  }, [standards.length]);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    const target = e.target as HTMLElement | null;
+    if (!target?.closest?.('[data-spiral-card="true"]') && !target?.closest?.('[data-spiral-stage="true"]')) {
+      touchStartY.current = null;
+      return;
+    }
+    setIsHovered(true);
+    touchStartY.current = e.touches[0].clientY;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    setIsHovered(false);
+    if (touchStartY.current === null) return;
+    const deltaY = touchStartY.current - e.changedTouches[0].clientY;
+    const currentIdx = activeIndexRef.current;
+    if (Math.abs(deltaY) > 35) {
+      if (deltaY > 0) {
+        if (currentIdx < standards.length - 1) {
+          setActiveIndex(currentIdx + 1);
+          lastEdgeTime.current = performance.now();
+        }
+      } else {
+        if (currentIdx > 0) {
+          setActiveIndex(currentIdx - 1);
+          lastEdgeTime.current = performance.now();
+        }
+      }
+    }
+    touchStartY.current = null;
+  };
+
+  // Calculate responsive 3D coordinate layout relative to the active card & viewport width
+  const getCardTransform = (idx: number) => {
+    const offset = idx - activeIndex;
+    const isMobile = stageWidth < 640;
+    const scaleX = Math.min(1.25, Math.max(0.45, stageWidth / 1080));
+    const scaleY = isMobile ? 0.45 : Math.min(1.15, Math.max(0.7, stageWidth / 1000));
+
+    if (isMobile) {
+      if (offset === 0) {
+        return { x: 0, y: 0, z: 40, rotY: 0, opacity: 1, scale: 1, zIndex: 30 };
+      } else if (offset === -1) {
+        return { x: -24, y: -42, z: -120, rotY: 10, opacity: 0.55, scale: 0.93, zIndex: 20 };
+      } else if (offset === 1) {
+        return { x: 24, y: 42, z: -120, rotY: -10, opacity: 0.55, scale: 0.93, zIndex: 20 };
+      }
+      return { x: offset * 30, y: offset * 50, z: -260, rotY: offset > 0 ? -18 : 18, opacity: 0, scale: 0.85, zIndex: 5 };
+    }
+
+    if (offset === 0) {
+      // In center spotlight: flat facing camera, forward depth
+      return { x: 0, y: 0, z: 70, rotY: 0, opacity: 1, scale: 1, zIndex: 30 };
+    } else if (offset === -1) {
+      // One step behind to top-left
+      return { x: -375 * scaleX, y: -135 * scaleY, z: -170, rotY: 26, opacity: 0.85, scale: 0.94, zIndex: 20 };
+    } else if (offset === -2) {
+      // Two steps behind to top-left
+      return { x: -610 * scaleX, y: -245 * scaleY, z: -380, rotY: 52, opacity: stageWidth < 820 ? 0 : 0.45, scale: 0.88, zIndex: 10 };
+    } else if (offset < -2) {
+      return { x: -760 * scaleX, y: -340 * scaleY, z: -600, rotY: 72, opacity: stageWidth < 960 ? 0 : 0.15, scale: 0.80, zIndex: 5 };
+    } else if (offset === 1) {
+      // One step ahead to bottom-right
+      return { x: 375 * scaleX, y: 135 * scaleY, z: -170, rotY: -26, opacity: 0.85, scale: 0.94, zIndex: 20 };
+    } else if (offset === 2) {
+      // Two steps ahead to bottom-right
+      return { x: 540 * scaleX, y: 265 * scaleY, z: -380, rotY: -52, opacity: stageWidth < 820 ? 0 : 0.45, scale: 0.88, zIndex: 10 };
+    } else {
+      // Deep helix step
+      return { x: 580 * scaleX, y: 380 * scaleY, z: -600, rotY: -72, opacity: stageWidth < 960 ? 0 : 0.15, scale: 0.80, zIndex: 5 };
+    }
+  };
+
+  return (
+    <section
+      className="bg-transparent overflow-x-clip overflow-y-visible py-8 sm:py-10 select-none"
+    >
+      <div className="shell space-y-4">
+        
+        {/* Header Block: Completely transparent to show backdrop */}
+        <div className="space-y-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-6 border-b border-slate-200/60">
+            <div>
+              <ScrollReveal delay={0} className="inline-flex items-center gap-2 mb-2">
+                <span className="w-5 h-[2px] bg-[#0099ff]" />
+                <span className="text-[11px] sm:text-xs font-mono uppercase tracking-[0.22em] font-extrabold text-[#0099ff]">
+                  Engineering Codes
+                </span>
+              </ScrollReveal>
+              <ScrollReveal delay={0.05}>
+                <h2 className="display-sm text-slate-900 text-2xl sm:text-3xl lg:text-4xl font-display font-bold leading-tight tracking-tight">
+                  Global Structural Code Compliance<span className="text-[#0099ff]">.</span>
+                </h2>
+              </ScrollReveal>
+              <ScrollReveal delay={0.1}>
+                <p className="text-slate-600 text-sm sm:text-base mt-1.5 max-w-2xl leading-relaxed">
+                  Every drawing package is modeled and formatted under strict international jurisdiction standards to ensure zero fabrication clash and guaranteed compliance.
+                </p>
+              </ScrollReveal>
+            </div>
+
+            <ScrollReveal delay={0.12} className="self-start shrink-0">
+              <button
+                onClick={onOpenEnquire}
+                className="btn btn-primary cursor-pointer"
+              >
+                <span>Consult Engineering Lead</span>
+                <ArrowUpRight className="w-4 h-4" />
+              </button>
+            </ScrollReveal>
+          </div>
+
+          {/* 
+            LIGHT THEMED 3D SPIRAL HELIX STAGE
+            Background is transparent so backdrop image shows through clearly.
+            Spiral scrolling happens ONLY when the cursor is directly on a spiral card.
+          */}
+          <ScrollReveal delay={0.08}>
+          <div
+            ref={spiralStageRef}
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+            className="relative w-full h-[27rem] sm:h-[33.5rem] lg:h-[37rem] rounded-none bg-transparent flex items-center justify-center overflow-x-clip overflow-y-visible p-4"
+            style={{
+              perspective: 1200,
+              perspectiveOrigin: '50% 50%',
+            }}
+          >
+            {/* Subtle Blueprint Grid & Dynamic Accent Glow */}
+            <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(#94a3b8_1px,transparent_1px)] [background-size:24px_24px] opacity-25" />
+            <div
+              style={{
+                background: `radial-gradient(circle at 50% 50%, ${standards[activeIndex].color}14 0%, transparent 70%)`,
+              }}
+              className="absolute inset-0 pointer-events-none transition-all duration-700"
+            />
+
+            {/* Corner CAD Alignment Crosshairs */}
+            <span className="absolute top-4 left-4 text-[11px] font-mono text-slate-400 select-none">┌</span>
+            <span className="absolute top-4 right-4 text-[11px] font-mono text-slate-400 select-none">┐</span>
+            <span className="absolute bottom-4 left-4 text-[11px] font-mono text-slate-400 select-none">└</span>
+            <span className="absolute bottom-4 right-4 text-[11px] font-mono text-slate-400 select-none">┘</span>
+
+            {/* 3D Helix Center Stage */}
+            <div
+              data-spiral-stage="true"
+              onMouseEnter={() => setIsHovered(true)}
+              onMouseLeave={() => setIsHovered(false)}
+              style={{
+                transformStyle: 'preserve-3d',
+              }}
+              className="relative w-full max-w-[33.75rem] h-[23.75rem] sm:h-[26.25rem] flex items-center justify-center"
+            >
+              {standards.map((std, idx) => {
+                const isSpotlight = activeIndex === idx;
+                const transform = getCardTransform(idx);
+                const solidThemes = [
+                  { bg: '#e3f1ff', border: '#99ccff', borderTop: '#1270F9', title: '#0c2340', sub: '#1e3a5f', kicker: '#1270F9', badge: '#1270F9', divider: 'rgba(18,112,249,0.18)' },
+                  { bg: '#fff0e2', border: '#ffcfa3', borderTop: '#F47106', title: '#2c1506', sub: '#4a2511', kicker: '#c95000', badge: '#F47106', divider: 'rgba(244,113,6,0.18)' },
+                  { bg: '#e6f7ec', border: '#9ee0b8', borderTop: '#28A44A', title: '#0b3b1e', sub: '#14532d', kicker: '#166534', badge: '#28A44A', divider: 'rgba(40,164,74,0.18)' },
+                  { bg: '#eceeff', border: '#bdc4ff', borderTop: '#6D28D9', title: '#1e1b4b', sub: '#3730a3', kicker: '#5b21b6', badge: '#6D28D9', divider: 'rgba(109,40,217,0.18)' },
+                  { bg: '#ebf1f7', border: '#b8c7d9', borderTop: '#0099ff', title: '#0f172a', sub: '#334155', kicker: '#007acc', badge: '#14213D', divider: 'rgba(15,23,42,0.14)' },
+                ];
+                const theme = solidThemes[idx % solidThemes.length];
+
+                return (
+                  <motion.div
+                    key={std.id}
+                    data-spiral-card="true"
+                    onMouseEnter={() => setIsHovered(true)}
+                    onMouseLeave={() => setIsHovered(false)}
+                    onClick={() => setActiveIndex(idx)}
+                    initial={false}
+                    animate={{
+                      x: transform.x,
+                      y: transform.y,
+                      z: transform.z,
+                      rotateY: transform.rotY,
+                      opacity: transform.opacity,
+                      scale: transform.scale,
+                    }}
+                    transition={{
+                      duration: 0.9,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    style={{
+                      transformStyle: 'preserve-3d',
+                      backgroundColor: theme.bg,
+                      borderColor: theme.border,
+                      borderTopColor: theme.borderTop,
+                      color: theme.title,
+                      zIndex: transform.zIndex,
+                    }}
+                    className={`absolute w-[calc(100%-1rem)] max-w-[23rem] sm:max-w-[31rem] lg:max-w-[33rem] min-h-[19rem] sm:min-h-[22rem] p-6 sm:p-8 lg:p-9 rounded-none border border-t-[4px] transition-shadow duration-300 cursor-pointer flex flex-col justify-between text-left select-none ${
+                      isSpotlight
+                        ? 'shadow-[0_22px_50px_-10px_rgba(15,23,42,0.20)] ring-1 ring-black/5'
+                        : 'shadow-md hover:shadow-lg'
+                    }`}
+                  >
+                    {/* Card Top Meta */}
+                    <div className="space-y-3 sm:space-y-3.5">
+                      <div style={{ borderBottomColor: theme.divider }} className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b">
+                        <div className="flex items-center gap-2.5">
+                          <span style={{ backgroundColor: theme.badge }} className="arch-step-badge w-6 h-6 text-[11px]">
+                            {idx + 1}
+                          </span>
+                          <span style={{ color: theme.kicker }} className="font-mono text-xs font-bold uppercase tracking-wider">
+                            {std.region}
+                          </span>
+                        </div>
+
+                        <span className="font-mono text-xs font-semibold text-emerald-800 bg-white/85 border border-emerald-300 px-2.5 py-0.5 rounded-none flex items-center gap-1.5">
+                          <span className="w-1.5 h-1.5 rounded-none bg-emerald-600" />
+                          <span>{std.status}</span>
+                        </span>
+                      </div>
+
+                      {/* Code Title */}
+                      <div>
+                        <h3 style={{ color: theme.title }} className="font-display font-bold uppercase text-2xl sm:text-3xl tracking-tight leading-tight flex items-center gap-2">
+                          <span>{std.code}</span>
+                          <span style={{ color: theme.borderTop }}>•</span>
+                        </h3>
+                        <p style={{ color: theme.kicker }} className="font-mono text-xs sm:text-[13px] uppercase tracking-wider font-semibold mt-0.5">
+                          {std.title}
+                        </p>
+                      </div>
+
+                      {/* Description */}
+                      <p style={{ color: theme.sub }} className="text-sm sm:text-base leading-relaxed pt-1">
+                        {std.desc}
+                      </p>
+                    </div>
+
+                    {/* Bottom Metadata */}
+                    <div style={{ borderTopColor: theme.divider }} className="pt-3.5 mt-5 border-t flex items-center justify-between text-xs sm:text-[13px]">
+                      <div style={{ color: theme.title }} className="flex items-center gap-2 font-mono font-semibold">
+                        <span style={{ backgroundColor: theme.borderTop }} className="w-2 h-2 rounded-none shrink-0" />
+                        <span>AISC / CISC Certified</span>
+                      </div>
+
+                      <span style={{ color: theme.sub }} className="font-mono text-xs uppercase tracking-widest hidden sm:inline opacity-80">
+                        Full Engineering Book
+                      </span>
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </div>
+          </div>
+          </ScrollReveal>
+
+          {/* Mobile touch indicator dots */}
+          <div className="flex md:hidden items-center justify-center gap-2 pt-2">
+            {standards.map((std, idx) => (
+              <button
+                key={std.id}
+                type="button"
+                aria-label={`Select ${std.code}`}
+                onClick={() => setActiveIndex(idx)}
+                style={{ backgroundColor: activeIndex === idx ? std.color : undefined }}
+                className={`h-2 rounded-none transition-all ${
+                  activeIndex === idx ? 'w-7' : 'w-2 bg-slate-300'
+                }`}
+              />
+            ))}
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+  );
+};
